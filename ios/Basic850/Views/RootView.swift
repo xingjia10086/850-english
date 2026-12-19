@@ -12,7 +12,7 @@ struct RootView: View {
                 OnboardingView()
             }
         }
-        .sheet(isPresented: $model.showPaywall) {
+        .fullScreenCover(isPresented: $model.showPaywall) {
             PaywallView()
         }
         .fullScreenCover(item: Binding(

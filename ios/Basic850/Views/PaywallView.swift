@@ -30,6 +30,7 @@ struct PaywallView: View {
                         Text(subscriptions.statusMessage ?? "正在加载订阅商品…")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("paywall_status")
                     } else {
                         ForEach(subscriptions.products, id: \.id) { product in
                             productButton(product)
@@ -42,16 +43,23 @@ struct PaywallView: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("restore_purchases")
 
-                    if let message = subscriptions.statusMessage {
+                    if let message = subscriptions.statusMessage, !subscriptions.products.isEmpty {
                         Text(message)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("paywall_status")
                     }
 
-                    Text("付款将记入 Apple ID。订阅会自动续期，可在系统设置中管理。占位商品 ID 需在上架前替换为 App Store Connect 中的真实 ID。")
+                    Text("付款将记入 Apple ID。订阅会自动续期，可随时在系统设置中管理或取消。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+
+                    HStack(spacing: 16) {
+                        Link("隐私政策", destination: LegalLinks.privacy)
+                        Link("使用条款", destination: LegalLinks.terms)
+                    }
+                    .font(.caption)
+                    .accessibilityIdentifier("paywall_legal_links")
                 }
                 .padding(24)
             }

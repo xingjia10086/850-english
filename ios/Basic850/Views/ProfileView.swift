@@ -47,9 +47,12 @@ struct ProfileView: View {
                 }
 
                 Section("关于") {
-                    Text("Basic 850 是独立的 iOS 学习应用，课程内容离线可用。Android 版仍保留在仓库的原有目录中。")
+                    Text("Basic 850 帮助你学习 Ogden 基础英语核心词。课程、复习和离线练习都可以在没有网络时使用。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    Link("隐私政策", destination: LegalLinks.privacy)
+                    Link("使用条款", destination: LegalLinks.terms)
+                    Link("支持与反馈", destination: LegalLinks.support)
                 }
             }
             .navigationTitle("我的")

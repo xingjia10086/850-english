@@ -47,7 +47,7 @@ final class SubscriptionStore: ObservableObject {
         do {
             products = try await Product.products(for: Self.productIDs).sorted { $0.price < $1.price }
             if products.isEmpty {
-                statusMessage = "还没有加载到订阅商品。请确认 Scheme 已启用 Products.storekit，或已在 App Store Connect 创建对应商品。"
+                statusMessage = "暂时无法加载订阅方案。请检查网络后重试。"
             }
         } catch {
             statusMessage = "无法加载订阅商品：\(error.localizedDescription)"

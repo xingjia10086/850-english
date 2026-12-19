@@ -10,10 +10,19 @@ struct WordLibraryView: View {
 
     var body: some View {
         NavigationStack {
-            List(filtered) { word in
-                WordRow(word: word)
-                    .contentShape(Rectangle())
-                    .onTapGesture { selectedWord = word }
+            List {
+                if filtered.isEmpty {
+                    Text(emptyMessage)
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
+                        .accessibilityIdentifier("library_empty")
+                } else {
+                    ForEach(filtered) { word in
+                        WordRow(word: word) {
+                            selectedWord = word
+                        }
+                    }
+                }
             }
             .listStyle(.plain)
             .navigationTitle("词库")
@@ -62,28 +71,50 @@ struct WordLibraryView: View {
             return matchesQuery && matchesCategory && matchesBookmark
         }
     }
+
+    private var emptyMessage: String {
+        if bookmarksOnly {
+            return "还没有收藏的单词。点单词旁的书签即可收藏。"
+        }
+        if !query.isEmpty {
+            return "没有找到匹配的单词。"
+        }
+        return "这一类暂时没有单词。"
+    }
 }
 
 private struct WordRow: View {
     @EnvironmentObject private var progress: ProgressStore
     @EnvironmentObject private var speech: SpeechService
     let word: Word
+    let onSelect: () -> Void
 
     var body: some View {
         let state = progress.progress(for: word.id)
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(word.word)
-                    .font(.title3.bold())
-                    .foregroundStyle(AppTheme.teal)
-                    .accessibilityIdentifier("word_card_\(word.word)")
-                Text(word.ipa).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Button(action: onSelect) {
+                    HStack(spacing: 8) {
+                        Text(word.word)
+                            .font(.title3.bold())
+                            .foregroundStyle(AppTheme.teal)
+                        Text(word.ipa).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("word_card_\(word.word)")
+
                 Button {
                     speech.speak(word.word)
                 } label: {
                     Image(systemName: "speaker.wave.2.fill")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("朗读 \(word.word)")
                 .accessibilityIdentifier("tts_\(word.word)")
+
                 Spacer()
                 Text(masteryLabel(state.masteryState))
                     .font(.caption.bold())
@@ -95,12 +126,22 @@ private struct WordRow: View {
                 } label: {
                     Image(systemName: state.bookmarked ? "bookmark.fill" : "bookmark")
                         .foregroundStyle(state.bookmarked ? .orange : .secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(state.bookmarked ? "取消收藏 \(word.word)" : "收藏 \(word.word)")
                 .accessibilityIdentifier("bookmark_\(word.word)")
             }
-            Text(word.translation).font(.headline)
-            Text(word.exampleSentence)
-            Text(word.exampleTranslation).font(.subheadline).foregroundStyle(.secondary)
+            Button(action: onSelect) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(word.translation).font(.headline).foregroundStyle(AppTheme.ink)
+                    Text(word.exampleSentence).foregroundStyle(AppTheme.ink)
+                    Text(word.exampleTranslation).font(.subheadline).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
         }
         .padding(.vertical, 6)
     }

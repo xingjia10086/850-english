@@ -46,6 +46,8 @@ These IDs are placeholders. Create matching auto-renewable subscriptions in App 
 
 ## App Store Connect checklist
 
+Listing copy, privacy pages, and screenshot specs are in `ios/AppStore/listing.md`. Privacy and support pages are in `docs/`.
+
 Do this in your existing Apple Developer account. This repository does not create certificates or submit the app.
 
 1. Enroll in the Apple Developer Program if the account is not already active, and accept the Paid Apps Agreement, tax, and banking.
@@ -54,10 +56,13 @@ Do this in your existing Apple Developer account. This repository does not creat
 4. Create a subscription group, for example `Basic 850 Premium`.
 5. Create two auto-renewable subscriptions whose product IDs match the app, or update `SubscriptionStore.monthlyID` and `yearlyID` to the IDs you create.
 6. Add a 7-day free introductory offer on each subscription, matching `Products.storekit`.
-7. Add localized display names, descriptions, and prices.
-8. Fill in App Privacy, age rating, screenshots, description, keywords, support URL, and privacy policy URL.
-9. In Xcode, set your Team, create an archive, and upload with Organizer when you are ready to list. Do not upload until the metadata and subscriptions are complete.
-10. Test purchases with a Sandbox Apple ID on a device, and with the StoreKit configuration file on Simulator.
+7. Add localized display names, descriptions, and prices from `ios/AppStore/listing.md`.
+8. Enable GitHub Pages for `docs/` and use:
+   - Privacy: `https://xingjia10086.github.io/850-english/privacy.html`
+   - Support: `https://xingjia10086.github.io/850-english/support.html`
+9. Fill in App Privacy, age rating, screenshots, description, and keywords.
+10. In Xcode, set your Team, create an archive, and upload with Organizer.
+11. Test purchases with a Sandbox Apple ID on a device, and with the StoreKit configuration file on Simulator.
 
 ## Signing
 
