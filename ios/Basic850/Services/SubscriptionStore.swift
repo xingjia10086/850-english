@@ -39,6 +39,10 @@ final class SubscriptionStore: ObservableObject {
         isPremium || level <= Self.freeLevelLimit
     }
 
+    var maxAccessibleLevel: Int {
+        isPremium ? 15 : Self.freeLevelLimit
+    }
+
     func loadProducts() async {
         do {
             products = try await Product.products(for: Self.productIDs).sorted { $0.price < $1.price }

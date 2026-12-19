@@ -32,6 +32,15 @@ enum OfflineTutor {
         if lower.contains("family") || lower.contains("mother") || lower.contains("father") {
             return ChatMessage(sender: .tutor, content: "Family is warm. Tell me about your family.", translation: "家庭很温暖。跟我说说你的家人吧。")
         }
+        if lower.contains("work") || lower.contains("school") {
+            return ChatMessage(sender: .tutor, content: "Work and school take time. What do you do today?", translation: "工作和学校都要花时间。你今天做什么？")
+        }
+        if lower.contains("happy") || lower.contains("good") {
+            return ChatMessage(sender: .tutor, content: "That is good. What makes you happy?", translation: "那很好。什么让你快乐？")
+        }
+        if lower.contains("name") {
+            return ChatMessage(sender: .tutor, content: "My name is Lily. What is your name?", translation: "我叫莉莉。你叫什么名字？")
+        }
         return ChatMessage(
             sender: .tutor,
             content: "That is a good start. Please say one short sentence about your day.",
@@ -60,6 +69,12 @@ enum OfflineTutor {
         }
         if trimmed.lowercased().contains("i am go") {
             notes.append("Correction: Say “I go” or “I am going”. / 请说 I go 或 I am going。")
+        }
+        if trimmed.lowercased().contains("he go ") || trimmed.lowercased().hasSuffix("he go") {
+            notes.append("Correction: Say “he goes”. / 请说 he goes。")
+        }
+        if trimmed.lowercased().contains("more better") {
+            notes.append("Correction: Say “better”, not “more better”. / 请说 better，不要说 more better。")
         }
 
         if notes.isEmpty {

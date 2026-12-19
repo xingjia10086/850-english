@@ -8,4 +8,5 @@ enum AppTheme {
     static let card = Color.white
     static let success = Color(red: 0.18, green: 0.55, blue: 0.34)
     static let danger = Color(red: 0.75, green: 0.22, blue: 0.22)
+    static let mist = Color(red: 0.90, green: 0.95, blue: 0.94)
 }

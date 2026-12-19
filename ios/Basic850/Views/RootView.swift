@@ -21,6 +21,12 @@ struct RootView: View {
         )) { cover in
             LessonView(session: cover.session)
         }
+        .fullScreenCover(item: Binding(
+            get: { model.activeStudy.map { StudyCover(session: $0) } },
+            set: { if $0 == nil { model.activeStudy = nil } }
+        )) { cover in
+            ReviewView(session: cover.session)
+        }
     }
 
     private var mainTabs: some View {
@@ -51,5 +57,10 @@ struct RootView: View {
 
 private struct LessonCover: Identifiable {
     let session: LessonSession
+    var id: ObjectIdentifier { ObjectIdentifier(session) }
+}
+
+private struct StudyCover: Identifiable {
+    let session: StudySession
     var id: ObjectIdentifier { ObjectIdentifier(session) }
 }

@@ -12,12 +12,14 @@ struct PaywallView: View {
                     Text("Basic 850 Premium")
                         .font(.largeTitle.bold())
                         .accessibilityIdentifier("paywall_title")
-                    Text("先免费试用 7 天，再按月或按年订阅。试用期内可取消，不会立即扣费。")
+                    Text("先免费试用 7 天。付费后，每日复习、错词加练和闪卡会覆盖全部 150 个核心词。")
                         .foregroundStyle(.secondary)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        feature("全部 15 关闯关路径")
-                        feature("完整词库与离线练习")
+                        feature("全部 15 关，覆盖完整 150 词路径")
+                        feature("每日间隔复习：到期词自动回到今日任务")
+                        feature("错词加练与闪卡，专攻容易忘的词")
+                        feature("全部 150 词进入每日复习计划")
                         feature("可选 Gemini 伴聊与语法教练")
                         feature("可随时在系统设置中管理或取消订阅")
                     }

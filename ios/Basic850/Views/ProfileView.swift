@@ -11,11 +11,19 @@ struct ProfileView: View {
                 Section("学习进度") {
                     LabeledContent("连续学习", value: "\(progress.stats.streak) 天")
                     LabeledContent("积分", value: "\(progress.stats.xp) XP")
+                    LabeledContent("金币", value: "\(progress.stats.goldCoins)")
                     LabeledContent("已完成关卡", value: "\(progress.stats.lastCompletedLevel) / 15")
+                    LabeledContent("已学单词", value: "\(progress.learnedCount(maxLevel: model.maxAccessibleLevel)) / \(progress.accessibleWordCount(maxLevel: model.maxAccessibleLevel))")
+                    LabeledContent("已掌握", value: "\(progress.masteredCount(maxLevel: model.maxAccessibleLevel))")
+                    LabeledContent("今日复习", value: "\(progress.stats.reviewsDoneToday)")
+                    LabeledContent("到期待复习", value: "\(progress.dueWords(maxLevel: model.maxAccessibleLevel).count)")
                 }
 
                 Section("会员") {
                     LabeledContent("状态", value: membershipText)
+                    Text(subscriptions.isPremium ? "会员可复习全部 15 关词汇，并使用完整错词本与闪卡。" : "免费版可学习并复习前 3 关。开通后，复习范围扩展到全部 150 词。")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     if let expiry = subscriptions.expirationDate {
                         LabeledContent("到期", value: expiry.formatted(date: .abbreviated, time: .omitted))
                     }

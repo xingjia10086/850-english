@@ -2,84 +2,76 @@ import Foundation
 
 enum LessonEngine {
     static func makeQuestions(forLevel level: Int) -> [QuizQuestion] {
-        let levelWords = WordCatalog.words(forLevel: level)
-        guard !levelWords.isEmpty else { return [] }
-        let otherWords = WordCatalog.words.filter { $0.levelIndex != level }
+        makeQuestions(for: WordCatalog.words(forLevel: level).shuffled())
+    }
 
-        var questions: [QuizQuestion] = []
+    static func makeQuestions(for words: [Word]) -> [QuizQuestion] {
+        guard !words.isEmpty else { return [] }
+        let types: [QuestionType] = [
+            .englishToChinese, .chineseToEnglish, .listening, .cloze, .sentenceBuild, .spelling
+        ]
+        return words.enumerated().map { index, word in
+            makeQuestion(type: types[index % types.count], word: word)
+        }
+    }
 
-        let w1 = levelWords.randomElement()!
-        questions.append(
-            QuizQuestion(
-                type: .englishToChinese,
-                targetWord: w1,
+    static func makeQuestion(type: QuestionType, word: Word) -> QuizQuestion {
+        let others = WordCatalog.words.filter { $0.id != word.id }
+        switch type {
+        case .englishToChinese:
+            return QuizQuestion(
+                type: type,
+                targetWord: word,
                 prompt: "这个单词的中文意思是？",
-                options: distractors(correct: w1.translation, pool: (levelWords + otherWords).map(\.translation), excluding: w1.translation),
-                correctAnswer: w1.translation
+                options: distractors(correct: word.translation, pool: others.map(\.translation), excluding: word.translation),
+                correctAnswer: word.translation
             )
-        )
-
-        let w2 = levelWords.filter { $0.id != w1.id }.randomElement() ?? w1
-        questions.append(
-            QuizQuestion(
-                type: .chineseToEnglish,
-                targetWord: w2,
-                prompt: "选出对应的英文单词：\(w2.translation)",
-                options: distractors(correct: w2.word, pool: (levelWords + otherWords).map(\.word), excluding: w2.word),
-                correctAnswer: w2.word
+        case .chineseToEnglish:
+            return QuizQuestion(
+                type: type,
+                targetWord: word,
+                prompt: "选出对应的英文单词：\(word.translation)",
+                options: distractors(correct: word.word, pool: others.map(\.word), excluding: word.word),
+                correctAnswer: word.word
             )
-        )
-
-        let w3 = levelWords.randomElement()!
-        questions.append(
-            QuizQuestion(
-                type: .listening,
-                targetWord: w3,
+        case .listening:
+            return QuizQuestion(
+                type: type,
+                targetWord: word,
                 prompt: "听发音，选出你听到的单词。",
-                options: distractors(correct: w3.word, pool: (levelWords + otherWords).map(\.word), excluding: w3.word),
-                correctAnswer: w3.word
+                options: distractors(correct: word.word, pool: others.map(\.word), excluding: word.word),
+                correctAnswer: word.word
             )
-        )
-
-        let w4 = levelWords.randomElement()!
-        let cloze = w4.exampleSentence.replacingOccurrences(of: w4.word, with: "______", options: .caseInsensitive)
-        questions.append(
-            QuizQuestion(
-                type: .cloze,
-                targetWord: w4,
-                prompt: "根据句意填空：\(w4.exampleTranslation)",
-                options: distractors(correct: w4.word, pool: (levelWords + otherWords).map(\.word), excluding: w4.word),
-                correctAnswer: w4.word,
+        case .cloze:
+            let cloze = word.exampleSentence.replacingOccurrences(of: word.word, with: "______", options: .caseInsensitive)
+            return QuizQuestion(
+                type: type,
+                targetWord: word,
+                prompt: "根据句意填空：\(word.exampleTranslation)",
+                options: distractors(correct: word.word, pool: others.map(\.word), excluding: word.word),
+                correctAnswer: word.word,
                 sentencePlaceholder: cloze
             )
-        )
-
-        let w5 = levelWords.filter { $0.id != w4.id }.randomElement() ?? w4
-        let tokens = tokenize(w5.exampleSentence)
-        let extras = ["you", "good", "water", "like", "they"].filter { extra in
-            !tokens.contains { $0.caseInsensitiveCompare(extra) == .orderedSame }
-        }
-        questions.append(
-            QuizQuestion(
-                type: .sentenceBuild,
-                targetWord: w5,
-                prompt: "把词卡排成句子：\(w5.exampleTranslation)",
+        case .sentenceBuild:
+            let tokens = tokenize(word.exampleSentence)
+            let extras = ["you", "good", "water", "like", "they"].filter { extra in
+                !tokens.contains { $0.caseInsensitiveCompare(extra) == .orderedSame }
+            }
+            return QuizQuestion(
+                type: type,
+                targetWord: word,
+                prompt: "把词卡排成句子：\(word.exampleTranslation)",
                 correctAnswer: tokens.joined(separator: " "),
                 distractorTokens: extras
             )
-        )
-
-        let w6 = levelWords.filter { $0.id != w5.id }.randomElement() ?? w5
-        questions.append(
-            QuizQuestion(
-                type: .spelling,
-                targetWord: w6,
-                prompt: "根据中文和音标拼写：\(w6.translation)  \(w6.ipa)",
-                correctAnswer: w6.word
+        case .spelling:
+            return QuizQuestion(
+                type: type,
+                targetWord: word,
+                prompt: "根据中文和音标拼写：\(word.translation)  \(word.ipa)",
+                correctAnswer: word.word
             )
-        )
-
-        return questions
+        }
     }
 
     static func tokenize(_ sentence: String) -> [String] {

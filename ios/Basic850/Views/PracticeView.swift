@@ -1,11 +1,14 @@
 import SwiftUI
 
 struct PracticeView: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var progress: ProgressStore
     @State private var mode = 0
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                studyStrip
                 Picker("练习模式", selection: $mode) {
                     Text("伴聊").tag(0)
                     Text("评阅").tag(1)
@@ -23,6 +26,34 @@ struct PracticeView: View {
             .navigationTitle("练习")
         }
     }
+
+    private var studyStrip: some View {
+        let today = progress.reviewQueue(maxLevel: model.maxAccessibleLevel).count
+        let weak = progress.weakWords(maxLevel: model.maxAccessibleLevel).count
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                practiceChip("今日复习 \(today)", enabled: today > 0, id: "practice_review") {
+                    model.startStudy(.dailyReview)
+                }
+                practiceChip("错词 \(weak)", enabled: weak > 0, id: "practice_weak") {
+                    model.startStudy(.weakWords)
+                }
+                practiceChip("闪卡", enabled: true, id: "practice_flashcards") {
+                    model.startStudy(.flashcards)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.top, 8)
+        }
+    }
+
+    private func practiceChip(_ title: String, enabled: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.borderedProminent)
+            .tint(enabled ? AppTheme.teal : .gray)
+            .disabled(!enabled)
+            .accessibilityIdentifier(id)
+    }
 }
 
 private struct ChatPracticeView: View {
@@ -32,6 +63,13 @@ private struct ChatPracticeView: View {
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @State private var draft = ""
     @State private var revealed: Set<UUID> = []
+
+    private let prompts = [
+        "How are you today?",
+        "I like bread and fruit.",
+        "The sun is bright.",
+        "Tell me about your family."
+    ]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,6 +87,20 @@ private struct ChatPracticeView: View {
                 .accessibilityIdentifier("clear_chat_button")
             }
             .padding(.horizontal)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(prompts, id: \.self) { prompt in
+                        Button(prompt) {
+                            Task { await model.sendChat(prompt) }
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(model.isTutorBusy)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+            }
 
             ScrollViewReader { proxy in
                 ScrollView {
@@ -123,6 +175,7 @@ private struct GrammarPracticeView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var progress: ProgressStore
     @State private var text = ""
+    @FocusState private var editorFocused: Bool
 
     var body: some View {
         ScrollView {
@@ -132,12 +185,13 @@ private struct GrammarPracticeView: View {
                     .foregroundStyle(.secondary)
 
                 TextEditor(text: $text)
+                    .focused($editorFocused)
                     .frame(minHeight: 120)
                     .padding(8)
                     .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("grammar_textarea")
 
-                let nextLevel = min(progress.stats.lastCompletedLevel + 1, 15)
+                let nextLevel = min(progress.stats.lastCompletedLevel + 1, model.maxAccessibleLevel)
                 let chips = WordCatalog.words(forLevel: nextLevel)
                 FlexibleWordChips(words: chips.map(\.word)) { word in
                     if text.isEmpty || text.hasSuffix(" ") {
@@ -145,22 +199,6 @@ private struct GrammarPracticeView: View {
                     } else {
                         text += " \(word)"
                     }
-                }
-
-                HStack {
-                    Button("清空") {
-                        text = ""
-                        model.grammarResult = nil
-                    }
-                    .buttonStyle(.bordered)
-                    Spacer()
-                    Button("开始评阅") {
-                        Task { await model.checkGrammar(text) }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.teal)
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isTutorBusy)
-                    .accessibilityIdentifier("grammar_submit_button")
                 }
 
                 if let result = model.grammarResult {
@@ -172,6 +210,34 @@ private struct GrammarPracticeView: View {
                 }
             }
             .padding()
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Button("清空") {
+                    text = ""
+                    model.grammarResult = nil
+                    editorFocused = false
+                }
+                .buttonStyle(.bordered)
+                Spacer()
+                Button("开始评阅") {
+                    editorFocused = false
+                    Task { await model.checkGrammar(text) }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(AppTheme.teal)
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isTutorBusy)
+                .accessibilityIdentifier("grammar_submit_button")
+            }
+            .padding()
+            .background(.bar)
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("完成") { editorFocused = false }
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ final class AppModel: ObservableObject {
     @Published var selectedTab: AppTab = .learn
     @Published var showPaywall = false
     @Published var activeLesson: LessonSession?
+    @Published var activeStudy: StudySession?
     @Published var isTutorBusy = false
     @Published var grammarResult: String?
     @Published var geminiKeyDraft = KeychainStore.loadAPIKey()
@@ -19,7 +20,10 @@ final class AppModel: ObservableObject {
         case learn, words, practice, me
     }
 
+    var maxAccessibleLevel: Int { subscriptions.maxAccessibleLevel }
+
     func bootstrap() async {
+        progress.refreshTodayIfNeeded()
         if progress.chatMessages.isEmpty {
             progress.resetChat(welcome: OfflineTutor.welcome)
         }
@@ -43,6 +47,32 @@ final class AppModel: ObservableObject {
         activeLesson = LessonSession(level: level, questions: questions)
         if questions[0].type == .listening {
             speech.speak(questions[0].targetWord.word)
+        }
+    }
+
+    func startStudy(_ mode: StudyMode, words: [Word]? = nil) {
+        progress.refreshTodayIfNeeded()
+        let selected = words ?? studyWords(for: mode)
+        guard !selected.isEmpty else { return }
+        activeStudy = StudySession(mode: mode, words: selected)
+        speech.speak(selected[0].word)
+    }
+
+    func studyWords(for mode: StudyMode) -> [Word] {
+        let maxLevel = maxAccessibleLevel
+        switch mode {
+        case .dailyReview:
+            return Array(progress.reviewQueue(maxLevel: maxLevel).prefix(20))
+        case .weakWords:
+            return Array(progress.weakWords(maxLevel: maxLevel).prefix(20))
+        case .flashcards:
+            let learned = WordCatalog.words.filter {
+                $0.levelIndex <= maxLevel && progress.progress(for: $0.id).masteryState > 0
+            }
+            if !learned.isEmpty {
+                return Array(learned.shuffled().prefix(16))
+            }
+            return Array(WordCatalog.words(forLevel: min(progress.stats.lastCompletedLevel + 1, maxLevel)).prefix(10))
         }
     }
 
@@ -115,6 +145,7 @@ final class LessonSession: ObservableObject {
     @Published var isCorrect = false
     @Published var score = 0
     @Published var result: LessonResult?
+    @Published var revealedHint = false
 
     init(level: Int, questions: [QuizQuestion]) {
         self.level = level
@@ -142,7 +173,7 @@ final class LessonSession: ObservableObject {
         builtTokens.removeLast()
     }
 
-    func check() {
+    func check(progress: ProgressStore) {
         guard !answered else { return }
         isCorrect = LessonEngine.isCorrect(
             question: current,
@@ -152,6 +183,7 @@ final class LessonSession: ObservableObject {
         )
         if isCorrect { score += 1 }
         answered = true
+        progress.recordLessonAnswer(wordID: current.targetWord.id, correct: isCorrect)
     }
 
     func goNext(progress: ProgressStore) {
@@ -162,6 +194,7 @@ final class LessonSession: ObservableObject {
             typedAnswer = ""
             answered = false
             isCorrect = false
+            revealedHint = false
         } else {
             let passed = Double(score) / Double(total) >= 0.7
             let reward = progress.applyLessonReward(level: level, passed: passed, score: score)
@@ -172,6 +205,40 @@ final class LessonSession: ObservableObject {
                 coinsEarned: reward.coins,
                 passed: passed
             )
+        }
+    }
+}
+
+@MainActor
+final class StudySession: ObservableObject {
+    let mode: StudyMode
+    let words: [Word]
+
+    @Published var index = 0
+    @Published var flipped = false
+    @Published var finished = false
+    @Published var gradedCount = 0
+
+    init(mode: StudyMode, words: [Word]) {
+        self.mode = mode
+        self.words = words
+    }
+
+    var current: Word { words[index] }
+    var total: Int { words.count }
+
+    func flip() {
+        flipped.toggle()
+    }
+
+    func grade(_ grade: ReviewGrade, progress: ProgressStore) {
+        progress.gradeReview(wordID: current.id, grade: grade)
+        gradedCount += 1
+        if index + 1 < words.count {
+            index += 1
+            flipped = false
+        } else {
+            finished = true
         }
     }
 }

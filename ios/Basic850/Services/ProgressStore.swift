@@ -22,6 +22,7 @@ final class ProgressStore: ObservableObject {
             persist()
         }
         seedMissingWords()
+        refreshTodayIfNeeded()
     }
 
     func progress(for wordID: Int) -> WordProgress {
@@ -35,28 +36,35 @@ final class ProgressStore: ObservableObject {
         persist()
     }
 
-    func markLevelMastered(_ level: Int) {
-        for word in WordCatalog.words(forLevel: level) {
-            var current = progress(for: word.id)
-            current.masteryState = 2
-            wordProgress[word.id] = current
-        }
-        persist()
-    }
-
     func markOnboardingSeen() {
         stats.hasSeenOnboarding = true
         persist()
     }
 
+    func recordLessonAnswer(wordID: Int, correct: Bool) {
+        refreshTodayIfNeeded()
+        let grade: ReviewGrade = correct ? .good : .again
+        wordProgress[wordID] = ReviewScheduler.apply(grade, to: progress(for: wordID))
+        persist()
+    }
+
+    func gradeReview(wordID: Int, grade: ReviewGrade) {
+        refreshTodayIfNeeded()
+        wordProgress[wordID] = ReviewScheduler.apply(grade, to: progress(for: wordID))
+        stats.reviewsDoneToday += 1
+        stats = updatedStreak(from: stats)
+        persist()
+    }
+
     func applyLessonReward(level: Int, passed: Bool, score: Int) -> (xp: Int, coins: Int) {
+        refreshTodayIfNeeded()
         guard passed else { return (0, 0) }
         let xp = 100
         let coins = 25 + (score * 5)
-        markLevelMastered(level)
         stats = updatedStreak(from: stats)
         stats.xp += xp
         stats.goldCoins += coins
+        stats.lessonsDoneToday += 1
         if level > stats.lastCompletedLevel {
             stats.lastCompletedLevel = level
         }
@@ -72,6 +80,76 @@ final class ProgressStore: ObservableObject {
     func resetChat(welcome: ChatMessage) {
         chatMessages = [welcome]
         persist()
+    }
+
+    func refreshTodayIfNeeded() {
+        let stamp = UserStats.stamp(for: Date())
+        guard stats.todayStamp != stamp else { return }
+        stats.todayStamp = stamp
+        stats.reviewsDoneToday = 0
+        stats.lessonsDoneToday = 0
+        persist()
+    }
+
+    func learnedTodayWords(maxLevel: Int, now: Date = Date()) -> [Word] {
+        let stamp = UserStats.stamp(for: now)
+        return WordCatalog.words.filter { word in
+            guard word.levelIndex <= maxLevel else { return false }
+            let state = progress(for: word.id)
+            guard state.masteryState > 0, let last = state.lastReviewedAt else { return false }
+            return UserStats.stamp(for: last) == stamp
+        }
+    }
+
+    func reviewQueue(maxLevel: Int, now: Date = Date()) -> [Word] {
+        let due = dueWords(maxLevel: maxLevel, now: now)
+        if !due.isEmpty { return due }
+        return learnedTodayWords(maxLevel: maxLevel, now: now).filter { progress(for: $0.id).reps <= 1 }
+    }
+
+    func dueWords(maxLevel: Int, now: Date = Date()) -> [Word] {
+        WordCatalog.words.filter { word in
+            word.levelIndex <= maxLevel && ReviewScheduler.isDue(progress(for: word.id), now: now)
+        }
+        .sorted { lhs, rhs in
+            let left = progress(for: lhs.id)
+            let right = progress(for: rhs.id)
+            if left.lapses != right.lapses { return left.lapses > right.lapses }
+            return (left.dueAt ?? .distantPast) < (right.dueAt ?? .distantPast)
+        }
+    }
+
+    func weakWords(maxLevel: Int) -> [Word] {
+        WordCatalog.words.filter { word in
+            word.levelIndex <= maxLevel && progress(for: word.id).isWeak
+        }
+    }
+
+    func learnedCount(maxLevel: Int) -> Int {
+        WordCatalog.words.filter { word in
+            word.levelIndex <= maxLevel && progress(for: word.id).masteryState > 0
+        }.count
+    }
+
+    func masteredCount(maxLevel: Int) -> Int {
+        WordCatalog.words.filter { word in
+            word.levelIndex <= maxLevel && progress(for: word.id).masteryState >= 2
+        }.count
+    }
+
+    func accessibleWordCount(maxLevel: Int) -> Int {
+        WordCatalog.words.filter { $0.levelIndex <= maxLevel }.count
+    }
+
+    var todayCompletedUnits: Int {
+        stats.reviewsDoneToday + (stats.lessonsDoneToday * 6)
+    }
+
+    func spendCoins(_ amount: Int) -> Bool {
+        guard amount > 0, stats.goldCoins >= amount else { return false }
+        stats.goldCoins -= amount
+        persist()
+        return true
     }
 
     private func seedMissingWords() {

@@ -57,7 +57,7 @@ struct LessonView: View {
                 if session.answered {
                     session.goNext(progress: progress)
                 } else {
-                    session.check()
+                    session.check(progress: progress)
                     speech.speak(session.current.targetWord.word)
                 }
             }
@@ -115,9 +115,19 @@ struct LessonView: View {
             sentenceBuilder
         case .spelling:
             VStack(spacing: 16) {
-                Text(hint)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                if session.revealedHint {
+                    Text(hint)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button("花 5 金币看提示") {
+                        if progress.spendCoins(5) {
+                            session.revealedHint = true
+                        }
+                    }
+                    .disabled(progress.stats.goldCoins < 5)
+                    .accessibilityIdentifier("spelling_hint_button")
+                }
                 TextField("输入拼写", text: $session.typedAnswer)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -210,11 +220,25 @@ struct LessonView: View {
             if result.passed {
                 Text("+\(result.xpEarned) XP    +\(result.coinsEarned) 金币")
                     .font(.headline)
+                Text("这些词已进入复习队列，记得回来巩固。")
+                    .foregroundStyle(.secondary)
             } else {
-                Text("至少答对 70% 才能解锁下一关。")
+                Text("至少答对 70% 才能解锁下一关。错词会进入加练。")
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            if result.passed {
+                Button("马上复习本关") {
+                    let words = WordCatalog.words(forLevel: session.level)
+                    model.activeLesson = nil
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(400))
+                        model.startStudy(.flashcards, words: words)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .tint(AppTheme.teal)
+            }
             Button("返回路径") { model.activeLesson = nil }
                 .buttonStyle(.borderedProminent)
                 .tint(AppTheme.teal)

@@ -7,7 +7,9 @@ The iOS app keeps the same learning idea: a 15-level pathway, mixed quiz types, 
 ## What works offline
 
 - Bundled `words.json` with the 150 starter words, IPA, Chinese glosses, and example sentences
-- Level path, six-question lessons, word library, bookmarks, XP, coins, and streaks
+- Level path with 10-question lessons covering every word in the level
+- Daily spaced review, mistake practice, and flashcards after words enter the queue
+- Word library details, bookmarks, slow speech, XP, coins, and streaks
 - On-device speech with `AVSpeechSynthesizer`
 - Offline Lily chat and grammar review when Gemini is not configured
 
@@ -33,8 +35,8 @@ Placeholder bundle ID: `com.basic850.english`. Change it to an ID registered on 
 
 ## Subscription model
 
-- Free: levels 1–3, word library, offline practice
-- Premium: all 15 levels, plus Gemini chat and grammar check when a key is saved
+- Free: levels 1–3, review and flashcards for those words, word library, offline practice
+- Premium: all 15 levels, full-path daily review and mistake practice, plus Gemini chat and grammar check when a key is saved
 - StoreKit 2 paywall with introductory free trial, purchase, and restore
 - Local product IDs:
   - `com.basic850.english.premium.monthly`

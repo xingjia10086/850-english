@@ -15,6 +15,7 @@ final class PaywallUITests: XCTestCase {
             app.buttons["onboarding_skip"].tap()
         }
 
+        XCTAssertTrue(app.buttons["start_review_button"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["level_node_1"].waitForExistence(timeout: 5))
         app.buttons["level_node_1"].tap()
         XCTAssertTrue(app.buttons["start_lesson_button"].waitForExistence(timeout: 5))
