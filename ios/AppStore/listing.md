@@ -1,15 +1,15 @@
 # Basic 850 App Store listing pack
 
-Use this pack when creating the App Store Connect record. Placeholder IDs must be replaced with the IDs registered on the Apple Developer team before archive and upload.
+Use this pack when creating the App Store Connect record. The App Store name is `Basic 850 Daily` because `Basic 850` is already taken. The home-screen name can stay `Basic 850`.
 
 ## App information
 
 | Field | Value |
 | --- | --- |
-| Name | Basic 850 |
+| Name | Basic 850 Daily |
 | Subtitle (zh-Hans) | 850 核心词，每天几分钟 |
 | Subtitle (en-US) | 850 core words, a few minutes a day |
-| Bundle ID | `com.basic850.english` (placeholder) |
+| Bundle ID | `com.basic850.english` |
 | SKU | `basic850-ios` |
 | Primary language | Chinese (Simplified) |
 | Category | Education |
@@ -148,9 +148,9 @@ Please use a Sandbox Apple ID to test purchase, trial, and restore.
 These steps need the account holder’s Apple Developer and App Store Connect access. This repository cannot create certificates or submit the binary by itself.
 
 1. Confirm Paid Apps Agreement, tax, and banking.
-2. Register the bundle ID, or change `PRODUCT_BUNDLE_IDENTIFIER` to the registered ID.
-3. Create the app record, subscription group, products, prices, and 7-day trials.
-4. Enable GitHub Pages from `docs/` on `main` after this work is merged, and confirm the privacy and support URLs load.
+2. Bundle ID `com.basic850.english` is registered with In-App Purchase.
+3. Create the app record with the unique App Store name `Basic 850 Daily`, then add the subscription group, products, prices, and 7-day trials.
+4. Privacy and support pages are live at `https://xingjia10086.github.io/850-english/`.
 5. In Xcode, select the Team, archive a Release build, and upload with Organizer.
 6. Attach screenshots, metadata, privacy answers, and the uploaded build, then submit for review.
 7. Test the uploaded build with a Sandbox Apple ID on a device.
