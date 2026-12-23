@@ -145,12 +145,8 @@ Please use a Sandbox Apple ID to test purchase, trial, and restore.
 
 ## Remaining Apple-account steps
 
-These steps need the account holder’s Apple Developer and App Store Connect access. This repository cannot create certificates or submit the binary by itself.
+The App Store Connect record, subscriptions, metadata, screenshots, and build 1.0 (1) are in place. Remaining before review:
 
-1. Confirm Paid Apps Agreement, tax, and banking.
-2. Bundle ID `com.basic850.english` is registered with In-App Purchase.
-3. Create the app record with the unique App Store name `Basic 850 Daily`, then add the subscription group, products, prices, and 7-day trials.
-4. Privacy and support pages are live at `https://xingjia10086.github.io/850-english/`.
-5. In Xcode, select the Team, archive a Release build, and upload with Organizer.
-6. Attach screenshots, metadata, privacy answers, and the uploaded build, then submit for review.
-7. Test the uploaded build with a Sandbox Apple ID on a device.
+1. Fill App Review contact (first name, last name, phone, email).
+2. Click Add for Review so the first subscription group is submitted with the app version.
+3. After approval, test purchase, trial, and restore with a Sandbox Apple ID.
