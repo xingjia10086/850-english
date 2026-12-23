@@ -145,8 +145,6 @@ Please use a Sandbox Apple ID to test purchase, trial, and restore.
 
 ## Remaining Apple-account steps
 
-The App Store Connect record, subscriptions, metadata, screenshots, and build 1.0 (1) are in place. Remaining before review:
+Version 1.0 (build 1), the Basic 850 Premium subscription group, and both auto-renewable subscriptions were submitted for review on 22 Dec 2026. Status: Waiting for Review.
 
-1. Fill App Review contact (first name, last name, phone, email).
-2. Click Add for Review so the first subscription group is submitted with the app version.
-3. After approval, test purchase, trial, and restore with a Sandbox Apple ID.
+After approval, test purchase, trial, and restore with a Sandbox Apple ID.
